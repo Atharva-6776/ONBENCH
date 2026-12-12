@@ -1,4 +1,4 @@
-# SPEC.md: On-Demand Engineering Bench (v0.5 thin slice)
+# SPEC.md: OnBench (v0.5 thin slice)
 
 Source of truth for what to build. If code and this file disagree, this file wins; change the file first.
 
