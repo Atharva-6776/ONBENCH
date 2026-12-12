@@ -1,30 +1,42 @@
 import { describe, it, expect } from 'vitest';
 import {
-  QUOTE_VALIDITY_DAYS,
-  OFFER_RESPONSE_HOURS,
-  MATCHING_DEADLINE_HOURS,
-  REVIEW_WINDOW_DAYS,
-  CHANGE_ROUNDS,
-  HOLDBACK_DAYS,
+  RESPONSE_HOURS,
+  PAYMENT_WINDOW_HOURS,
+  FREE_CANCELLATION_HOURS,
+  CONFIRMATION_WINDOW_HOURS,
+  HOLDBACK_HOURS,
+  DISPUTE_WINDOW_HOURS,
+  PLATFORM_FEE_PERCENT,
+  SESSION_LENGTHS_MINUTES,
+  DAY_BLOCK_MINUTES,
 } from '../src/config/rules';
 
 describe('rules constants', () => {
-  it('QUOTE_VALIDITY_DAYS is 7', () => {
-    expect(QUOTE_VALIDITY_DAYS).toBe(7);
+  it('RESPONSE_HOURS is 24', () => {
+    expect(RESPONSE_HOURS).toBe(24);
   });
-  it('OFFER_RESPONSE_HOURS is 24', () => {
-    expect(OFFER_RESPONSE_HOURS).toBe(24);
+  it('PAYMENT_WINDOW_HOURS is 24', () => {
+    expect(PAYMENT_WINDOW_HOURS).toBe(24);
   });
-  it('MATCHING_DEADLINE_HOURS is 72', () => {
-    expect(MATCHING_DEADLINE_HOURS).toBe(72);
+  it('FREE_CANCELLATION_HOURS is 24', () => {
+    expect(FREE_CANCELLATION_HOURS).toBe(24);
   });
-  it('REVIEW_WINDOW_DAYS is 5', () => {
-    expect(REVIEW_WINDOW_DAYS).toBe(5);
+  it('CONFIRMATION_WINDOW_HOURS is 24', () => {
+    expect(CONFIRMATION_WINDOW_HOURS).toBe(24);
   });
-  it('CHANGE_ROUNDS is 2', () => {
-    expect(CHANGE_ROUNDS).toBe(2);
+  it('HOLDBACK_HOURS is 24', () => {
+    expect(HOLDBACK_HOURS).toBe(24);
   });
-  it('HOLDBACK_DAYS is 3', () => {
-    expect(HOLDBACK_DAYS).toBe(3);
+  it('DISPUTE_WINDOW_HOURS is 24', () => {
+    expect(DISPUTE_WINDOW_HOURS).toBe(24);
+  });
+  it('PLATFORM_FEE_PERCENT is 15', () => {
+    expect(PLATFORM_FEE_PERCENT).toBe(15);
+  });
+  it('SESSION_LENGTHS_MINUTES is [30, 60, 90, 120]', () => {
+    expect(SESSION_LENGTHS_MINUTES).toEqual([30, 60, 90, 120]);
+  });
+  it('DAY_BLOCK_MINUTES is 480', () => {
+    expect(DAY_BLOCK_MINUTES).toBe(480);
   });
 });
