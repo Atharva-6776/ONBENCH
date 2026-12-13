@@ -6,9 +6,9 @@ Read SPEC.md before any task. Do not add features outside the current slice.
 - Plan first: list the files you will change and the tests you will add. Wait for approval on slices 1, 2 and 4.
 - Write tests before implementation. Run them. Show the output.
 - Small PRs: one slice or sub-slice at a time.
-- TypeScript strict mode. No ny without a comment explaining why.
+- TypeScript strict mode. No any without a comment explaining why.
 - Business logic lives in src/domain/, with no framework imports. UI and API routes stay thin.
-- All state changes go through src/domain/taskStateMachine.ts. Never update 	ask.state directly.
+- All state changes go through src/domain/bookingStateMachine.ts. Never update booking.state directly.
 - All money logic goes through the PaymentProvider interface. Never call a provider SDK from route handlers.
 - Every API route: authenticate, authorise by role AND ownership, validate input with a schema, then act.
 

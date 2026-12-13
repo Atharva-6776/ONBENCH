@@ -1,6 +1,9 @@
-export const QUOTE_VALIDITY_DAYS = 7;
-export const OFFER_RESPONSE_HOURS = 24;
-export const MATCHING_DEADLINE_HOURS = 72;
-export const REVIEW_WINDOW_DAYS = 5;
-export const CHANGE_ROUNDS = 2;
-export const HOLDBACK_DAYS = 3;
+export const RESPONSE_HOURS = 24;
+export const PAYMENT_WINDOW_HOURS = 24;
+export const FREE_CANCELLATION_HOURS = 24;
+export const CONFIRMATION_WINDOW_HOURS = 24;
+export const HOLDBACK_HOURS = 24;
+export const DISPUTE_WINDOW_HOURS = 24;
+export const PLATFORM_FEE_PERCENT = 15;
+export const SESSION_LENGTHS_MINUTES = [30, 60, 90, 120] as const;
+export const DAY_BLOCK_MINUTES = 480;
