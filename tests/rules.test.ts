@@ -1,14 +1,14 @@
-import { describe, it, expect } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
-  RESPONSE_HOURS,
-  PAYMENT_WINDOW_HOURS,
-  FREE_CANCELLATION_HOURS,
   CONFIRMATION_WINDOW_HOURS,
-  HOLDBACK_HOURS,
-  DISPUTE_WINDOW_HOURS,
-  PLATFORM_FEE_PERCENT,
-  SESSION_LENGTHS_MINUTES,
   DAY_BLOCK_MINUTES,
+  DISPUTE_WINDOW_HOURS,
+  FREE_CANCELLATION_HOURS,
+  HOLDBACK_HOURS,
+  PAYMENT_WINDOW_HOURS,
+  PLATFORM_FEE_PERCENT,
+  RESPONSE_HOURS,
+  SESSION_LENGTHS_MINUTES,
 } from '../src/config/rules';
 
 describe('rules constants', () => {

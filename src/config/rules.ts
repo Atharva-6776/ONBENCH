@@ -1,0 +1,9 @@
+export const RESPONSE_HOURS = 24;
+export const PAYMENT_WINDOW_HOURS = 24;
+export const FREE_CANCELLATION_HOURS = 24;
+export const CONFIRMATION_WINDOW_HOURS = 24;
+export const HOLDBACK_HOURS = 24;
+export const DISPUTE_WINDOW_HOURS = 24;
+export const PLATFORM_FEE_PERCENT = 15;
+export const SESSION_LENGTHS_MINUTES = [30, 60, 90, 120] as const;
+export const DAY_BLOCK_MINUTES = 480;
