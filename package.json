@@ -8,6 +8,7 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:db": "vitest run tests/integration --testTimeout=30000",
     "format": "prettier --check ."
   },
   "dependencies": {
