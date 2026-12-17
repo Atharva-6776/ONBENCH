@@ -1,68 +1,95 @@
-# SPEC.md: OnBench (v0.5 thin slice)
+# SPEC.md: OnBench (v0.5, booking marketplace)
 
 Source of truth for what to build. If code and this file disagree, this file wins; change the file first.
 
-## Goal
-Clients describe an engineering problem. An admin scopes and quotes it. The client funds it. An engineer is matched, delivers, the client approves, the engineer is paid.
+## Product
+OnBench is a booking platform for verified engineers' time. Clients browse engineers by skill, price and availability, book a session by the hour or by the day, meet, and pay through the platform. OnBench verifies that engineers are real and capable, holds the payment until the session happens, and charges a fee on each booking.
+
+OnBench guarantees three things only: the engineer is verified, the money is handled safely, and the session actually happens. OnBench does NOT own or guarantee the outcome of any work done in a session.
+
+Starting niche: backend, DevOps and security engineers. Market: Indian startups first. Currency: INR only.
 
 ## Roles
 client, engineer, admin. Enforced on the server for every request.
 
-## Stack (assumption, change here first if you change it)
-- Next.js + TypeScript (App Router)
+## Stack (change here first if you change it)
+- Next.js (App Router) + TypeScript strict, already set up
 - Postgres via Supabase (managed auth + row-level security)
-- Payments behind a `PaymentProvider` interface. Dev/test uses `FakePaymentProvider`. A real provider is plugged in later.
-- Email via a provider behind a `Mailer` interface. Dev uses a console mailer.
-- Vitest for unit/integration tests, Playwright for 2-3 end-to-end flows.
+- Payments behind a `PaymentProvider` interface. Dev/test uses `FakePaymentProvider`.
+- Email behind a `Mailer` interface. Dev uses a console mailer.
+- Meetings: engineer pastes a meeting link (Google Meet, Zoom, etc.) on the booking. No built-in video in v0.5.
+- Vitest for unit/integration tests. Playwright later for 2-3 end-to-end flows.
 
 ## Entities
-User(id, role, email, email_verified) | EngineerProfile(user_id, skills[], years, rate_floor, availability, status: applied|active|paused|banned) | Organisation(id, name, billing) | Task(id, client_id, description, scope, quote_amount, quote_cap, state, est_hours, actual_hours, created_at) | Offer(id, task_id, engineer_id, status: pending|accepted|declined|expired, expires_at) | Delivery(id, task_id, link, notes, round) | Payment(id, task_id, provider_ref, amount, status) | Payout(id, task_id, amount, status, release_at) | Rating(task_id, rater_id, score, comment) | Dispute(id, task_id, opener_id, reason, evidence, decision) | ConsentLog(user_id, document, version, at) | AuditLog(actor_id, action, target, at)
+- User(id, role, email, email_verified)
+- EngineerProfile(user_id, headline, bio, skills[], years_experience, hourly_rate_inr, github_url, linkedin_url, verification_status: draft|in_review|verified|rejected|paused|banned, review_note, submitted_at, reviewed_at). Statuses changed in slice 3: 'draft' replaces 'applied' (an engineer saves a draft, then submits it to enter 'in_review'). Tier is deferred.
+- VerificationRecord(engineer_id, stage, result, reviewer_id, notes, at). Stages: identity, technical test, live interview, profile review.
+- AvailabilitySlot(engineer_id, start_at, end_at)
+- Booking(id, client_id, engineer_id, start_at, end_at, rate_snapshot_inr, amount_inr, platform_fee_inr, state, meeting_url, client_notes)
+- Payment(id, booking_id, provider_ref, amount_inr, status)
+- Payout(id, booking_id, amount_inr, status, release_at)
+- Review(booking_id, rater_id, score 1-5, comment)
+- Dispute(id, booking_id, opener_id, reason: no_show|session_not_held|other, evidence, decision)
+- ConsentLog(user_id, document, version, at)
+- AuditLog(actor_id, action, target, at)
 
-## Task state machine (server-enforced; any other transition is rejected and tested)
+## Rules and timings (constants live in `src/config/rules.ts`, never scattered)
+Placeholders, to adjust after real use:
+- Engineer response to a booking request: 24 hours
+- Client payment window after the engineer accepts: 24 hours
+- Free cancellation by client: more than 24 hours before the session
+- Client confirmation window after session end: 24 hours, then auto-confirm
+- Payout holdback after confirmation: 24 hours
+- Dispute window after session end: 24 hours
+- Platform fee: 15% of the booking amount (placeholder)
+- Session lengths: 30, 60, 90, 120 minutes, or a day block (8 hours)
+
+## Booking state machine (server-enforced; any other transition is rejected and tested)
 | From | To | Actor | Money effect |
 |---|---|---|---|
-| Submitted | Scoped | admin | none |
-| Scoped | Quoted | admin | none |
-| Quoted | Declined | client | none |
-| Quoted | Expired | system (7 days) | none |
-| Quoted | Funded | client payment | held |
-| Funded | Matching | system | held |
-| Matching | Matched | engineer accepts offer | held |
-| Matching | Refunded | system (no match in 72h) | full refund |
-| Matched | InProgress | engineer | held |
-| Matched / InProgress | Cancelled | client (before start) or admin | refund by rule |
-| InProgress | Delivered | engineer | held |
-| Delivered | ChangesRequested | client (max 2 rounds) | held |
-| ChangesRequested | Delivered | engineer | held |
-| Delivered | Approved | client, or system after 5 days | holdback starts |
-| Delivered / ChangesRequested | Disputed | client or engineer | payout frozen |
-| Disputed | Approved / Refunded / PartiallyReleased / Matching (replacement) | admin with reason | per decision |
-| Approved | Released | system after 3-day holdback | payout |
-| Released | Rated | client and engineer | none |
-
-All durations live in `config/rules.ts` as constants, not scattered in code.
+| Requested | Accepted | engineer | none |
+| Requested | Declined | engineer | none |
+| Requested | Expired | system (24h) | none |
+| Accepted | Paid | client payment | held |
+| Accepted | Expired | system (payment window) | none |
+| Paid | Cancelled | client (free window) or engineer | full refund |
+| Paid | NoShow | client reports engineer no-show | full refund |
+| Paid | Completed | system after session end | held |
+| Completed | Confirmed | client, or system after 24h | holdback starts |
+| Completed | Disputed | client or engineer within window | payout frozen |
+| Disputed | Confirmed / Refunded / PartiallyReleased | admin with written reason | per decision |
+| Confirmed | Released | system after holdback | payout to engineer |
+| Released | Reviewed | both parties | none |
 
 ## Hard rules (each has a test)
-1. A user can never read or modify another user's tasks, files, or payments.
-2. Work cannot start unless the task is Funded.
-3. Payment/payout operations are idempotent (a repeated webhook changes nothing).
-4. Money moves only through the state machine, never by direct update.
-5. Every admin read of personal data writes an AuditLog row.
-6. No card numbers, bank account numbers, or ID documents are ever stored.
-7. Secrets only in environment variables, never in source.
-8. Ratings only for Released tasks, one per party.
-9. Admin accounts require 2FA.
+1. A user can never read or modify another user's bookings, payments or notes.
+2. Only engineers with verification_status = verified appear in search.
+3. An engineer can never have two overlapping paid or accepted bookings (enforced in the database, not only in code).
+4. The rate is copied into the booking at request time. Later rate changes do not affect it.
+5. Money moves only through the state machine, never by direct update.
+6. Payment and payout operations are idempotent (a repeated webhook changes nothing).
+7. A client's email and phone are not shown to the engineer before payment, and the engineer's are not shown to the client at all. Contact happens through the platform.
+8. Reviews are allowed only for Released bookings, one per party.
+9. Every admin read of personal or verification data writes an AuditLog row.
+10. No card numbers, bank account numbers or ID documents are stored. Only verification results and provider references.
+11. Secrets only in environment variables, never in source.
+12. Admin accounts require 2FA.
+13. Engineer profiles and verification status change only through database functions (save, submit, admin review). No user has write access to engineer_profiles or verification_records. An engineer can edit only in draft or rejected; admins read other people's profiles only through functions that write an audit row, and have no direct table read.
+
+## Out of scope for v0.5
+Built-in video, task scoping and quotes, AI estimates or matching, team bookings, prepaid hour packs, "available now" sessions, native apps, multi-currency, public API, enterprise SSO.
 
 ## Build slices (one PR each, in order)
-1. Auth, roles, email verification, ConsentLog, AuditLog, RLS policies + isolation tests
-2. Task model + state machine + full transition tests (valid and invalid)
-3. Client intake (text + attachments), admin scope/quote screens
-4. Payments via FakePaymentProvider: fund, hold, release, refund, idempotent webhooks
-5. Engineer profile, admin search/offers, offer accept/decline/expiry
-6. Delivery, changes, approval, auto-approval timer
-7. Disputes with payout freeze and admin decision
-8. Ratings, email notifications, admin dashboard
-9. Later: LLM scoping (backend only, schema-validated, human override), real payment provider
+0. Foundation: done.
+1. Align `rules.ts`, its test and `AGENTS.md` with this spec.
+2. Auth, roles, email verification, ConsentLog, AuditLog, RLS policies + isolation tests.
+3. Engineer profile, verification records, admin verification queue (approve/reject). Done in slice 3 (migration 20261215000000_engineer_profiles.sql).
+4. Availability slots, search and filters (skill, rate, availability).
+5. Bookings + state machine with a test for every valid and invalid transition, including overlap prevention.
+6. Payments through FakePaymentProvider: fund, hold, release, refund, idempotent webhooks.
+7. Session handling: meeting link, completion, auto-confirm and payout timers.
+8. Reviews, disputes (no-show, session not held), email notifications, admin dashboard.
+9. Later: real payment provider, prepaid packs, "available now" sessions, AI session notes (with consent), team bookings.
 
 ## Definition of done for any slice
-Tests written first and passing, CI green, no lint/type errors, no new secrets, README updated, and the author can explain the change.
+Tests written first and passing, CI green, no lint or type errors, no new secrets, README updated, and the author can explain the change.
