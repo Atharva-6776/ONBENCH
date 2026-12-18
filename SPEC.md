@@ -75,16 +75,18 @@ Placeholders, to adjust after real use:
 11. Secrets only in environment variables, never in source.
 12. Admin accounts require 2FA.
 13. Engineer profiles and verification status change only through database functions (save, submit, admin review). No user has write access to engineer_profiles or verification_records. An engineer can edit only in draft or rejected; admins read other people's profiles only through functions that write an audit row, and have no direct table read.
+14. Clients see only public engineer fields (headline, bio, skills, years, rate, availability), never email, GitHub or LinkedIn. Search lists only verified engineers who have upcoming slots, so pausing or banning an engineer hides them at once.
+15. An engineer's slots can never overlap (enforced by a database constraint). Only verified engineers can add slots: 30-minute steps, at most 8 hours long, at most 60 days ahead. Slots are written only through functions.
 
 ## Out of scope for v0.5
-Built-in video, task scoping and quotes, AI estimates or matching, team bookings, prepaid hour packs, "available now" sessions, native apps, multi-currency, public API, enterprise SSO.
+Built-in video, task scoping and quotes, AI estimates or matching, team bookings, prepaid hour packs, "available now" sessions, native apps, multi-currency, public API, enterprise SSO. Engineer display names are deferred: search shows the headline for now, to be revisited with booking in slice 5.
 
 ## Build slices (one PR each, in order)
 0. Foundation: done.
 1. Align `rules.ts`, its test and `AGENTS.md` with this spec.
 2. Auth, roles, email verification, ConsentLog, AuditLog, RLS policies + isolation tests.
 3. Engineer profile, verification records, admin verification queue (approve/reject). Done in slice 3 (migration 20261215000000_engineer_profiles.sql).
-4. Availability slots, search and filters (skill, rate, availability).
+4. Availability slots, search and filters (skill, rate, availability). Done in slice 4 (migration 20261216000000_availability_search.sql).
 5. Bookings + state machine with a test for every valid and invalid transition, including overlap prevention.
 6. Payments through FakePaymentProvider: fund, hold, release, refund, idempotent webhooks.
 7. Session handling: meeting link, completion, auto-confirm and payout timers.
