@@ -12,16 +12,22 @@ export default async function EngineerDashboard() {
     .from('engineer_profiles')
     .select('verification_status')
     .maybeSingle();
+  const status = profile?.verification_status ?? null;
 
   return (
     <main>
       <h1>Engineer dashboard</h1>
       <p>Signed in as {email}</p>
       <p>Role: {role}</p>
-      <p>Verification: {statusLabel(profile?.verification_status ?? null)}</p>
+      <p>Verification: {statusLabel(status)}</p>
       <p>
         <Link href="/dashboard/engineer/profile">Edit my profile</Link>
       </p>
+      {status === 'verified' ? (
+        <p>
+          <Link href="/dashboard/engineer/availability">My availability</Link>
+        </p>
+      ) : null}
       <SignOutButton />
     </main>
   );
