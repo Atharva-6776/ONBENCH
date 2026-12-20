@@ -77,6 +77,10 @@ Placeholders, to adjust after real use:
 13. Engineer profiles and verification status change only through database functions (save, submit, admin review). No user has write access to engineer_profiles or verification_records. An engineer can edit only in draft or rejected; admins read other people's profiles only through functions that write an audit row, and have no direct table read.
 14. Clients see only public engineer fields (headline, bio, skills, years, rate, availability), never email, GitHub or LinkedIn. Search lists only verified engineers who have upcoming slots, so pausing or banning an engineer hides them at once.
 15. An engineer's slots can never overlap (enforced by a database constraint). Only verified engineers can add slots: 30-minute steps, at most 8 hours long, at most 60 days ahead. Slots are written only through functions.
+16. Bookings are read and changed only through database functions; no user has table access. Engineers see a short client reference, never a client email. Clients see an engineer's public fields only.
+17. Only accepted bookings take time from an engineer; requests block nothing. Two accepted bookings for one engineer can never overlap (database constraint), and accepting a booking declines overlapping requests. A booking must fit inside the engineer's free time (slots merged, minus accepted bookings).
+18. Booking states change only along the allowed paths (database trigger): requested to accepted, declined, expired or cancelled; accepted to cancelled. Declined, expired and cancelled are final. Amount, time and parties are frozen once a booking exists.
+19. The client pays the full amount (hourly rate pro rata, rate copied at request time). The platform fee (15 percent) is taken from the engineer's payout. A client may have at most 5 open requests, and a request expires after 24 hours or 1 hour before it starts, whichever is sooner.
 
 ## Out of scope for v0.5
 Built-in video, task scoping and quotes, AI estimates or matching, team bookings, prepaid hour packs, "available now" sessions, native apps, multi-currency, public API, enterprise SSO. Engineer display names are deferred: search shows the headline for now, to be revisited with booking in slice 5.
@@ -87,7 +91,7 @@ Built-in video, task scoping and quotes, AI estimates or matching, team bookings
 2. Auth, roles, email verification, ConsentLog, AuditLog, RLS policies + isolation tests.
 3. Engineer profile, verification records, admin verification queue (approve/reject). Done in slice 3 (migration 20261215000000_engineer_profiles.sql).
 4. Availability slots, search and filters (skill, rate, availability). Done in slice 4 (migration 20261216000000_availability_search.sql).
-5. Bookings + state machine with a test for every valid and invalid transition, including overlap prevention.
+5. Bookings + state machine with a test for every valid and invalid transition, including overlap prevention. Slice 5 built the part before payment: requested, accepted, declined, expired, cancelled (migration 20261217000000_bookings.sql). The paid and later states arrive with slices 6 to 8.
 6. Payments through FakePaymentProvider: fund, hold, release, refund, idempotent webhooks.
 7. Session handling: meeting link, completion, auto-confirm and payout timers.
 8. Reviews, disputes (no-show, session not held), email notifications, admin dashboard.

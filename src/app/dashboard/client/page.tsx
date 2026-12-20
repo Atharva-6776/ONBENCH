@@ -13,6 +13,9 @@ export default async function ClientDashboard() {
       <p>
         <Link href="/dashboard/client/search">Find an engineer</Link>
       </p>
+      <p>
+        <Link href="/dashboard/client/bookings">My bookings</Link>
+      </p>
       <SignOutButton />
     </main>
   );

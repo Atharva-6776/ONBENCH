@@ -4,6 +4,7 @@ import { formatIst } from '../../../../../domain/availability';
 import { isUuid } from '../../../../../domain/engineerProfile';
 import { requireRole } from '../../../../../lib/auth';
 import { createClient } from '../../../../../lib/supabase/server';
+import RequestBookingForm from './RequestBookingForm';
 
 interface PublicEngineer {
   engineer_id: string;
@@ -14,8 +15,7 @@ interface PublicEngineer {
   hourly_rate_inr: number | null;
 }
 
-interface SlotRow {
-  slot_id: string;
+interface WindowRow {
   start_at: string;
   end_at: string;
 }
@@ -45,10 +45,10 @@ export default async function EngineerProfilePage({ params }: { params: Promise<
     notFound();
   }
 
-  const { data: slotData } = await supabase.rpc('list_open_slots', {
+  const { data: windowData } = await supabase.rpc('list_open_slots', {
     p_engineer_id: id,
   });
-  const slots = (slotData ?? []) as SlotRow[];
+  const windows = (windowData ?? []) as WindowRow[];
 
   return (
     <main>
@@ -59,16 +59,19 @@ export default async function EngineerProfilePage({ params }: { params: Promise<
         {engineer.years_experience ?? '?'} years of experience. {engineer.hourly_rate_inr ?? '?'}{' '}
         INR per hour.
       </p>
-      <h2>Open slots (India time)</h2>
-      {slots.length === 0 ? <p>No upcoming slots.</p> : null}
+      <h2>Free time (India time)</h2>
+      {windows.length === 0 ? <p>No free time right now.</p> : null}
       <ul>
-        {slots.map((slot) => (
-          <li key={slot.slot_id}>
-            {formatIst(slot.start_at)} to {formatIst(slot.end_at)}
+        {windows.map((window) => (
+          <li key={window.start_at}>
+            {formatIst(window.start_at)} to {formatIst(window.end_at)}
           </li>
         ))}
       </ul>
-      <p>Booking is coming in the next update.</p>
+      {windows.length > 0 && engineer.hourly_rate_inr ? (
+        <RequestBookingForm engineerId={engineer.engineer_id} rateInr={engineer.hourly_rate_inr} />
+      ) : null}
+      <p>Payment is not part of this version yet. Nothing is charged.</p>
       <p>
         <Link href="/dashboard/client/search">Back to search</Link>
       </p>

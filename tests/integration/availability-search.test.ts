@@ -259,7 +259,8 @@ describe.skipIf(!hasEnv)('Availability and search', () => {
       'skills',
       'years_experience',
     ]);
-    expect(rows.find((row) => row.engineer_id === engA.id)?.open_slots).toBe(2);
+    // A's two slots are back to back, so free time merges them into one window.
+    expect(rows.find((row) => row.engineer_id === engA.id)?.open_slots).toBe(1);
 
     const onlyA = await search(client, { p_skill: `${skill}a` });
     expect((onlyA.data as { engineer_id: string }[]).map((r) => r.engineer_id)).toEqual([engA.id]);
@@ -313,9 +314,11 @@ describe.skipIf(!hasEnv)('Availability and search', () => {
       p_engineer_id: engA.id,
     });
     expect(slots.error).toBeNull();
-    const list = slots.data as { start_at: string }[];
-    expect(list.length).toBe(2);
-    expect(new Date(list[0].start_at).getTime()).toBeLessThan(new Date(list[1].start_at).getTime());
+    const list = slots.data as { start_at: string; end_at: string }[];
+    // The two back-to-back slots are shown as one free window.
+    expect(list).toHaveLength(1);
+    expect(new Date(list[0].start_at).toISOString()).toBe(at(2, 10));
+    expect(new Date(list[0].end_at).toISOString()).toBe(at(2, 13));
 
     const unverified = await client.client.rpc('get_public_engineer', {
       p_engineer_id: engC.id,
