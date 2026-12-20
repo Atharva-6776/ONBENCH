@@ -24,9 +24,14 @@ export default async function EngineerDashboard() {
         <Link href="/dashboard/engineer/profile">Edit my profile</Link>
       </p>
       {status === 'verified' ? (
-        <p>
-          <Link href="/dashboard/engineer/availability">My availability</Link>
-        </p>
+        <>
+          <p>
+            <Link href="/dashboard/engineer/availability">My availability</Link>
+          </p>
+          <p>
+            <Link href="/dashboard/engineer/bookings">Booking requests</Link>
+          </p>
+        </>
       ) : null}
       <SignOutButton />
     </main>
