@@ -8,9 +8,10 @@ import {
   stateLabel,
   type BookingState,
 } from '../../../../domain/booking';
+import { canClientCancelPaidBooking } from '../../../../domain/payment';
 import { requireRole } from '../../../../lib/auth';
 import { createClient } from '../../../../lib/supabase/server';
-import { cancelAsClient } from './actions';
+import { cancelAsClient, confirmSession, startPayment } from './actions';
 
 interface BookingRow {
   booking_id: string;
@@ -49,7 +50,10 @@ export default async function ClientBookingsPage() {
             ? effectiveState(row.state, row.expires_at, now)
             : 'cancelled';
           const upcoming = Date.parse(row.start_at) > now.getTime();
-          const cancellable = (state === 'requested' || state === 'accepted') && upcoming;
+          const cancellable =
+            ((state === 'requested' || state === 'accepted') && upcoming) ||
+            (state === 'paid' && canClientCancelPaidBooking(new Date(row.start_at), now));
+          const payable = state === 'accepted' && upcoming;
 
           return (
             <li key={row.booking_id}>
@@ -64,6 +68,31 @@ export default async function ClientBookingsPage() {
                 <>
                   <br />
                   Your note: {row.client_notes}
+                </>
+              ) : null}
+              {payable ? (
+                <>
+                  <br />
+                  <form
+                    action={async (fd) => {
+                      'use server';
+                      await startPayment({ ok: false, message: '' }, fd);
+                    }}
+                  >
+                    <input type="hidden" name="bookingId" value={row.booking_id} />
+                    <input type="hidden" name="amountInr" value={row.amount_inr} />
+                    <button type="submit">Pay {formatInr(row.amount_inr)}</button>
+                  </form>
+                </>
+              ) : null}
+              {state === 'completed' ? (
+                <>
+                  <br />
+                  <BookingActionButton
+                    action={confirmSession}
+                    bookingId={row.booking_id}
+                    label="Confirm session"
+                  />
                 </>
               ) : null}
               {cancellable ? (
