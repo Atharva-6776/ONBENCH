@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
   calculateEngineerPayoutInr,
@@ -5,7 +6,7 @@ import {
   getPaymentDeadline,
   isPaymentWindowOpen,
 } from '../src/domain/payment';
-import { FakePaymentProvider } from '../src/lib/payments';
+import { FakePaymentProvider, verifyWebhookSignature } from '../src/lib/payments';
 
 describe('payment domain helpers', () => {
   it('caps payment deadline at startAt when startAt is sooner than 24h', () => {
@@ -63,5 +64,17 @@ describe('FakePaymentProvider', () => {
     });
     expect(refunded.status).toBe('refunded');
     expect(refunded.refundRef).toMatch(/^fake_ref_/);
+  });
+});
+
+describe('verifyWebhookSignature', () => {
+  it('accepts a valid HMAC-SHA256 signature and rejects invalid ones', () => {
+    const body = JSON.stringify({ event: 'payment.captured' });
+    const secret = 'test_webhook_secret';
+    const validSig = createHmac('sha256', secret).update(body).digest('hex');
+
+    expect(verifyWebhookSignature(body, validSig, secret)).toBe(true);
+    expect(verifyWebhookSignature(body, 'bad_sig', secret)).toBe(false);
+    expect(verifyWebhookSignature(body, validSig, '')).toBe(false);
   });
 });
