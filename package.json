@@ -7,8 +7,9 @@
     "build": "next build",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
+    "test": "vitest run tests",
     "test:db": "vitest run tests/integration --testTimeout=30000",
+    "test:e2e": "playwright test",
     "format": "prettier --check ."
   },
   "dependencies": {
@@ -19,6 +20,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/node": "26.6.12",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",

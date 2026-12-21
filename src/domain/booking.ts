@@ -21,11 +21,34 @@ const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 const STEP_MS = 30 * 60 * 1000;
 
-export type BookingState = 'requested' | 'accepted' | 'declined' | 'expired' | 'cancelled';
+export type BookingState =
+  | 'requested'
+  | 'accepted'
+  | 'paid'
+  | 'completed'
+  | 'confirmed'
+  | 'released'
+  | 'reviewed'
+  | 'no_show'
+  | 'disputed'
+  | 'refunded'
+  | 'partially_released'
+  | 'declined'
+  | 'expired'
+  | 'cancelled';
 
 export const BOOKING_STATES: readonly BookingState[] = [
   'requested',
   'accepted',
+  'paid',
+  'completed',
+  'confirmed',
+  'released',
+  'reviewed',
+  'no_show',
+  'disputed',
+  'refunded',
+  'partially_released',
   'declined',
   'expired',
   'cancelled',
@@ -44,7 +67,16 @@ export function isBookingState(value: unknown): value is BookingState {
 // Mirrors the state machine guard in the database.
 const ALLOWED_TRANSITIONS: Record<BookingState, readonly BookingState[]> = {
   requested: ['accepted', 'declined', 'expired', 'cancelled'],
-  accepted: ['cancelled'],
+  accepted: ['paid', 'expired', 'cancelled'],
+  paid: ['cancelled', 'completed', 'no_show'],
+  completed: ['confirmed', 'disputed'],
+  confirmed: ['released'],
+  released: ['reviewed'],
+  reviewed: [],
+  no_show: [],
+  disputed: ['confirmed', 'refunded', 'partially_released'],
+  refunded: [],
+  partially_released: [],
   declined: [],
   expired: [],
   cancelled: [],
@@ -73,6 +105,24 @@ export function stateLabel(state: unknown): string {
       return 'Waiting for the engineer';
     case 'accepted':
       return 'Accepted';
+    case 'paid':
+      return 'Paid (held)';
+    case 'completed':
+      return 'Completed (awaiting confirmation)';
+    case 'confirmed':
+      return 'Confirmed (payout pending)';
+    case 'released':
+      return 'Released';
+    case 'reviewed':
+      return 'Reviewed';
+    case 'no_show':
+      return 'No-show (refunded)';
+    case 'disputed':
+      return 'Disputed';
+    case 'refunded':
+      return 'Refunded';
+    case 'partially_released':
+      return 'Partially released';
     case 'declined':
       return 'Declined';
     case 'expired':

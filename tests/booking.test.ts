@@ -118,7 +118,19 @@ describe('state machine', () => {
       ['requested', 'declined'],
       ['requested', 'expired'],
       ['requested', 'cancelled'],
+      ['accepted', 'paid'],
+      ['accepted', 'expired'],
       ['accepted', 'cancelled'],
+      ['paid', 'cancelled'],
+      ['paid', 'completed'],
+      ['paid', 'no_show'],
+      ['completed', 'confirmed'],
+      ['completed', 'disputed'],
+      ['confirmed', 'released'],
+      ['released', 'reviewed'],
+      ['disputed', 'confirmed'],
+      ['disputed', 'refunded'],
+      ['disputed', 'partially_released'],
     ];
     for (const from of BOOKING_STATES) {
       for (const to of BOOKING_STATES) {
@@ -152,7 +164,7 @@ describe('effectiveState', () => {
 describe('labels and formatting', () => {
   it('recognises booking states', () => {
     expect(isBookingState('accepted')).toBe(true);
-    expect(isBookingState('paid')).toBe(false);
+    expect(isBookingState('paid')).toBe(true);
     expect(isBookingState(null)).toBe(false);
   });
   it('has a label for every state', () => {
