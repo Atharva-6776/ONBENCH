@@ -41,13 +41,9 @@ export default async function EngineerBookingsPage() {
   }));
 
   const waiting = rows.filter((item) => item.state === 'requested');
-  const accepted = rows.filter(
-    (item) => (item.state === 'accepted' || item.state === 'paid') && item.upcoming
-  );
+  const accepted = rows.filter((item) => item.state === 'accepted' && item.upcoming);
   const others = rows.filter(
-    (item) =>
-      item.state !== 'requested' &&
-      !((item.state === 'accepted' || item.state === 'paid') && item.upcoming)
+    (item) => item.state !== 'requested' && !(item.state === 'accepted' && item.upcoming)
   );
 
   function describe(item: (typeof rows)[number]) {
@@ -55,8 +51,7 @@ export default async function EngineerBookingsPage() {
       <>
         Client {item.row.client_ref}: {formatIst(item.row.start_at)} to {formatIst(item.row.end_at)}{' '}
         ({item.row.duration_minutes} minutes). You receive {formatInr(item.row.engineer_payout_inr)}
-        .{item.state === 'accepted' ? ' Payment: Awaiting payment.' : null}
-        {item.state === 'paid' ? ' Payment: Paid (held).' : null}
+        .
         {item.row.client_notes ? (
           <>
             <br />
