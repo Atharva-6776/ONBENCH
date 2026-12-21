@@ -83,28 +83,3 @@ export async function cancelAsEngineer(
   revalidatePath('/dashboard/engineer/bookings');
   return { ok: true, message: 'Cancelled.' };
 }
-
-export async function saveMeetingUrl(
-  _previous: ActionState,
-  formData: FormData
-): Promise<ActionState> {
-  await requireRole('engineer');
-  const { id } = readInput(formData);
-  const urlValue = formData.get('meetingUrl');
-  if (!id || typeof urlValue !== 'string') {
-    return { ok: false, message: 'Invalid booking or meeting link.' };
-  }
-
-  const supabase = await createClient();
-  const { error } = await supabase.rpc('set_meeting_url', {
-    p_booking_id: id,
-    p_meeting_url: urlValue,
-  });
-  if (error) {
-    return { ok: false, message: error.message };
-  }
-
-  revalidatePath('/dashboard/engineer/bookings');
-  revalidatePath('/dashboard/client/bookings');
-  return { ok: true, message: 'Meeting link saved.' };
-}
