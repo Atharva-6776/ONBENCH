@@ -118,7 +118,10 @@ describe('state machine', () => {
       ['requested', 'declined'],
       ['requested', 'expired'],
       ['requested', 'cancelled'],
+      ['accepted', 'paid'],
+      ['accepted', 'expired'],
       ['accepted', 'cancelled'],
+      ['paid', 'cancelled'],
     ];
     for (const from of BOOKING_STATES) {
       for (const to of BOOKING_STATES) {
@@ -126,6 +129,11 @@ describe('state machine', () => {
         expect(canTransition(from, to)).toBe(expected);
       }
     }
+  });
+  it('lets paid bookings only be cancelled', () => {
+    expect(canTransition('paid', 'cancelled')).toBe(true);
+    expect(canTransition('paid', 'accepted')).toBe(false);
+    expect(canTransition('paid', 'expired')).toBe(false);
   });
   it('treats declined, expired and cancelled as final', () => {
     for (const state of ['declined', 'expired', 'cancelled'] as const) {
@@ -142,6 +150,13 @@ describe('effectiveState', () => {
     expect(effectiveState('requested', '2026-12-16T04:59:00.000Z', now)).toBe('expired');
     expect(effectiveState('requested', '2026-12-16T05:00:00.000Z', now)).toBe('expired');
   });
+  it('shows an unpaid accepted booking past its deadline as expired', () => {
+    const later = '2026-12-30T00:00:00.000Z';
+    expect(effectiveState('accepted', later, now, '2026-12-16T04:00:00.000Z')).toBe('expired');
+    expect(effectiveState('accepted', later, now, '2026-12-16T06:00:00.000Z')).toBe('accepted');
+    expect(effectiveState('accepted', later, now, null)).toBe('accepted');
+    expect(effectiveState('paid', later, now, '2026-12-16T04:00:00.000Z')).toBe('paid');
+  });
   it('keeps a fresh request and every other state as it is', () => {
     expect(effectiveState('requested', '2026-12-16T06:00:00.000Z', now)).toBe('requested');
     expect(effectiveState('accepted', '2026-12-01T00:00:00.000Z', now)).toBe('accepted');
@@ -152,7 +167,8 @@ describe('effectiveState', () => {
 describe('labels and formatting', () => {
   it('recognises booking states', () => {
     expect(isBookingState('accepted')).toBe(true);
-    expect(isBookingState('paid')).toBe(false);
+    expect(isBookingState('paid')).toBe(true);
+    expect(isBookingState('released')).toBe(false);
     expect(isBookingState(null)).toBe(false);
   });
   it('has a label for every state', () => {

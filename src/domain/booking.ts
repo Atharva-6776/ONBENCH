@@ -21,11 +21,12 @@ const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 const STEP_MS = 30 * 60 * 1000;
 
-export type BookingState = 'requested' | 'accepted' | 'declined' | 'expired' | 'cancelled';
+export type BookingState = 'requested' | 'accepted' | 'paid' | 'declined' | 'expired' | 'cancelled';
 
 export const BOOKING_STATES: readonly BookingState[] = [
   'requested',
   'accepted',
+  'paid',
   'declined',
   'expired',
   'cancelled',
@@ -44,7 +45,8 @@ export function isBookingState(value: unknown): value is BookingState {
 // Mirrors the state machine guard in the database.
 const ALLOWED_TRANSITIONS: Record<BookingState, readonly BookingState[]> = {
   requested: ['accepted', 'declined', 'expired', 'cancelled'],
-  accepted: ['cancelled'],
+  accepted: ['paid', 'expired', 'cancelled'],
+  paid: ['cancelled'],
   declined: [],
   expired: [],
   cancelled: [],
@@ -54,14 +56,19 @@ export function canTransition(from: BookingState, to: BookingState): boolean {
   return ALLOWED_TRANSITIONS[from].includes(to);
 }
 
-// A request nobody answered in time counts as expired even before the
-// scheduled sweep has saved that fact.
+// A request nobody answered in time, or an accepted booking nobody paid
+// before its deadline, counts as expired even before the scheduled sweep
+// has saved that fact.
 export function effectiveState(
   state: BookingState,
   expiresAt: string,
-  now: Date = new Date()
+  now: Date = new Date(),
+  paymentDueAt: string | null = null
 ): BookingState {
   if (state === 'requested' && Date.parse(expiresAt) <= now.getTime()) {
+    return 'expired';
+  }
+  if (state === 'accepted' && paymentDueAt !== null && Date.parse(paymentDueAt) <= now.getTime()) {
     return 'expired';
   }
   return state;
@@ -72,7 +79,9 @@ export function stateLabel(state: unknown): string {
     case 'requested':
       return 'Waiting for the engineer';
     case 'accepted':
-      return 'Accepted';
+      return 'Accepted, waiting for payment';
+    case 'paid':
+      return 'Paid (held until the session)';
     case 'declined':
       return 'Declined';
     case 'expired':
