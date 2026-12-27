@@ -8,13 +8,13 @@ import {
   stateLabel,
   type BookingState,
 } from '../../../../domain/booking';
+import { canClientCancelPaid, canPayNow } from '../../../../domain/payment';
 import { requireRole } from '../../../../lib/auth';
 import { createClient } from '../../../../lib/supabase/server';
-import { cancelAsClient } from './actions';
+import { cancelAsClient, startPayment } from './actions';
 
 interface BookingRow {
   booking_id: string;
-  engineer_id: string;
   headline: string;
   start_at: string;
   end_at: string;
@@ -24,6 +24,9 @@ interface BookingRow {
   state_reason: string | null;
   client_notes: string | null;
   expires_at: string;
+  payment_due_at: string | null;
+  payment_status: string | null;
+  refund_amount_inr: number | null;
 }
 
 export default async function ClientBookingsPage() {
@@ -46,10 +49,17 @@ export default async function ClientBookingsPage() {
       <ul>
         {rows.map((row) => {
           const state: BookingState = isBookingState(row.state)
-            ? effectiveState(row.state, row.expires_at, now)
+            ? effectiveState(row.state, row.expires_at, now, row.payment_due_at)
             : 'cancelled';
           const upcoming = Date.parse(row.start_at) > now.getTime();
-          const cancellable = (state === 'requested' || state === 'accepted') && upcoming;
+          const canPay = canPayNow(row.state, row.payment_due_at, row.start_at, now);
+          const paidLocked =
+            state === 'paid' && upcoming && !canClientCancelPaid(row.start_at, now);
+          const cancellable =
+            upcoming &&
+            (state === 'requested' ||
+              state === 'accepted' ||
+              (state === 'paid' && canClientCancelPaid(row.start_at, now)));
 
           return (
             <li key={row.booking_id}>
@@ -60,10 +70,34 @@ export default async function ClientBookingsPage() {
               <br />
               Status: {stateLabel(state)}
               {row.state_reason ? ` - ${row.state_reason}` : ''}
+              {row.payment_status === 'refunded' && row.refund_amount_inr !== null ? (
+                <>
+                  <br />
+                  Refunded {formatInr(row.refund_amount_inr)}
+                </>
+              ) : null}
               {row.client_notes ? (
                 <>
                   <br />
                   Your note: {row.client_notes}
+                </>
+              ) : null}
+              {canPay ? (
+                <>
+                  <br />
+                  Pay before {formatIst(row.payment_due_at as string)}, or the booking expires.{' '}
+                  <BookingActionButton
+                    action={startPayment}
+                    bookingId={row.booking_id}
+                    label="Pay now"
+                  />
+                </>
+              ) : null}
+              {paidLocked ? (
+                <>
+                  <br />
+                  This session starts in less than 24 hours, so you can no longer cancel it
+                  yourself.
                 </>
               ) : null}
               {cancellable ? (
@@ -81,7 +115,10 @@ export default async function ClientBookingsPage() {
           );
         })}
       </ul>
-      <p>Payment is not part of this version yet. Nothing is charged.</p>
+      <p>
+        Payments are in test mode: no real money moves. A paid booking can be cancelled for a full
+        refund more than 24 hours before it starts.
+      </p>
       <p>
         <Link href="/dashboard/client">Back to dashboard</Link>
       </p>

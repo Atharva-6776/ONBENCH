@@ -346,7 +346,7 @@ describe.skipIf(!hasEnv)('Bookings and the state machine', () => {
     expect((await windows(c2, engA)).join(',')).toContain('10:00-12:30');
 
     const twice = await c1.client.rpc('cancel_booking', { p_booking_id: b1 });
-    expect(twice.error?.message).toMatch(/only requested or accepted/);
+    expect(twice.error?.message).toMatch(/only requested, accepted or paid/);
     const reaccept = await engA.client.rpc('accept_booking', {
       p_booking_id: b1,
     });
@@ -442,6 +442,7 @@ describe.skipIf(!hasEnv)('Bookings and the state machine', () => {
       amount_inr: 1200,
       platform_fee_inr: 180,
       expires_at: at(4, 10),
+      payment_due_at: at(4, 11),
       state: 'accepted',
     });
     expect(overlap.error).not.toBeNull();
